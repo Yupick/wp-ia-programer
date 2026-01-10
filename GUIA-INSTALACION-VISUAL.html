@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guía de Instalación - WP AI Content Scheduler</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 20px;
+            text-align: center;
+        }
+        
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .section {
+            margin-bottom: 40px;
+        }
+        
+        .section h2 {
+            color: #667eea;
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .step-box {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+        }
+        
+        .step-number {
+            display: inline-block;
+            width: 35px;
+            height: 35px;
+            background: #667eea;
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 35px;
+            font-weight: bold;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .step-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .step-content {
+            margin-left: 45px;
+            color: #555;
+        }
+        
+        .step-content ol, .step-content ul {
+            margin-left: 20px;
+            margin-top: 10px;
+        }
+        
+        .step-content li {
+            margin-bottom: 8px;
+        }
+        
+        .code-block {
+            background: #272822;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        
+        .warning {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        
+        .success {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        
+        .error {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        
+        .checklist {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        
+        .checklist label {
+            display: block;
+            margin: 10px 0;
+            cursor: pointer;
+        }
+        
+        .checklist input[type="checkbox"] {
+            margin-right: 10px;
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .timeline {
+            position: relative;
+            padding: 20px 0;
+        }
+        
+        .timeline-item {
+            padding-left: 50px;
+            position: relative;
+            margin-bottom: 30px;
+        }
+        
+        .timeline-item::before {
+            content: '';
+            width: 12px;
+            height: 12px;
+            background: #667eea;
+            border-radius: 50%;
+            position: absolute;
+            left: 0;
+            top: 8px;
+        }
+        
+        .timeline-item::after {
+            content: '';
+            width: 2px;
+            height: 30px;
+            background: #ddd;
+            position: absolute;
+            left: 5px;
+            top: 30px;
+        }
+        
+        .timeline-item:last-child::after {
+            display: none;
+        }
+        
+        .timeline-item h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .button {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 5px;
+            text-decoration: none;
+            margin: 10px 10px 10px 0;
+            font-weight: bold;
+            transition: background 0.3s;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .button:hover {
+            background: #764ba2;
+        }
+        
+        .button-secondary {
+            background: #6c757d;
+        }
+        
+        .button-secondary:hover {
+            background: #5a6268;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        
+        table th, table td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        
+        table th {
+            background: #667eea;
+            color: white;
+        }
+        
+        table tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+        
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #ddd;
+            margin-bottom: 20px;
+            gap: 10px;
+        }
+        
+        .tab-button {
+            padding: 12px 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1em;
+            border-bottom: 3px solid transparent;
+            color: #666;
+            transition: all 0.3s;
+        }
+        
+        .tab-button.active {
+            border-bottom-color: #667eea;
+            color: #667eea;
+            font-weight: bold;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        footer {
+            background: #f8f9fa;
+            padding: 20px;
+            text-align: center;
+            border-top: 1px solid #ddd;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📦 Instalación WP AI Content Scheduler</h1>
+            <p>Guía paso a paso para instalar y activar tu plugin</p>
+        </header>
+        
+        <div class="content">
+            <!-- SECCIÓN 1: REQUISITOS -->
+            <div class="section">
+                <h2>✅ Requisitos Previos</h2>
+                
+                <div class="checklist">
+                    <h3>Verifica que tengas:</h3>
+                    <label>
+                        <input type="checkbox"> WordPress 6.0 o superior
+                    </label>
+                    <label>
+                        <input type="checkbox"> PHP 7.4 o superior
+                    </label>
+                    <label>
+                        <input type="checkbox"> MySQL 5.7 o superior
+                    </label>
+                    <label>
+                        <input type="checkbox"> API Key de OpenAI
+                    </label>
+                </div>
+                
+                <div class="step-box">
+                    <div class="step-title">¿Cómo verificar tu versión de WordPress?</div>
+                    <div class="step-content">
+                        <ol>
+                            <li>Ve a tu Dashboard de WordPress</li>
+                            <li>En la esquina inferior izquierda, aparecerá la versión</li>
+                            <li>También puedes ir a <strong>Actualizar</strong> para ver la versión</li>
+                        </ol>
+                    </div>
+                </div>
+                
+                <div class="step-box">
+                    <div class="step-title">¿Cómo verificar tu versión de PHP?</div>
+                    <div class="step-content">
+                        <ol>
+                            <li>Ve a <strong>Herramientas → Información del Sitio</strong></li>
+                            <li>En la pestaña "Servidor" verás tu versión de PHP</li>
+                            <li>Si es menor a 7.4, contacta a tu hosting</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- SECCIÓN 2: OBTENER API KEY -->
+            <div class="section">
+                <h2>🔑 Obtener tu API Key de OpenAI</h2>
+                
+                <div class="warning">
+                    <strong>⚠️ Importante:</strong> El plugin necesita una API Key válida para generar contenido. Sin ella, no funcionará.
+                </div>
+                
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <h3>Paso 1: Registrarse en OpenAI</h3>
+                        <p>Ve a <strong>https://platform.openai.com/signup</strong> y crea una cuenta. Si ya tienes cuenta, ve directamente al paso 2.</p>
+                    </div>
+                    
+                    <div class="timeline-item">
+                        <h3>Paso 2: Acceder a API Keys</h3>
+                        <p>Ve a <strong>https://platform.openai.com/api-keys</strong></p>
+                    </div>
+                    
+                    <div class="timeline-item">
+                        <h3>Paso 3: Crear Nueva Clave</h3>
+                        <p>Haz clic en <strong>"Create new secret key"</strong></p>
+                    </div>
+                    
+                    <div class="timeline-item">
+                        <h3>Paso 4: Copiar la Clave</h3>
+                        <p>Se abrirá una ventana con tu nueva API Key. <strong>Cópiala inmediatamente</strong> ya que no se mostrará de nuevo.</p>
+                        <div class="code-block">sk-proj-xxxxxxxxxxxxxxxxxxxx</div>
+                    </div>
+                    
+                    <div class="timeline-item">
+                        <h3>Paso 5: Guardar en Lugar Seguro</h3>
+                        <p>Guarda la clave en un archivo de texto o gestor de contraseñas. <strong>Nunca la compartas.</strong></p>
+                    </div>
+                </div>
+                
+                <div class="success">
+                    <strong>✅ ¡Ya tienes tu API Key!</strong> Prepárala para el siguiente paso.
+                </div>
+            </div>
+            
+            <!-- SECCIÓN 3: INSTALACIÓN -->
+            <div class="section">
+                <h2>🚀 Instalar el Plugin</h2>
+                
+                <div class="step-box">
+                    <span class="step-number">1</span>
+                    <div class="step-title">Descargar el ZIP</div>
+                    <div class="step-content">
+                        Tienes el archivo <strong>wp-ai-content-scheduler.zip</strong> descargado.
+                    </div>
+                </div>
+                
+                <div class="step-box">
+                    <span class="step-number">2</span>
+                    <div class="step-title">Ir a Plugins en WordPress Admin</div>
+                    <div class="step-content">
+                        <ol>
+                            <li>Inicia sesión en tu WordPress Admin</li>
+                            <li>En el menú izquierdo, ve a <strong>Plugins</strong></li>
+                            <li>Haz clic en <strong>Añadir nuevo</strong></li>
+                        </ol>
+                    </div>
+                </div>
+                
+                <div class="step-box">
+                    <span class="step-number">3</span>
+                    <div class="step-title">Subir el Archivo ZIP</div>
+                    <div class="step-content">
+                        <ol>
+                            <li>Haz clic en <strong>Subir plugin</strong></li>
+                            <li>Selecciona el archivo <strong>wp-ai-content-scheduler.zip</strong></li>
+                            <li>Haz clic en <strong>Instalar ahora</strong></li>
+                        </ol>
+                    </div>
+                </div>
+                
+                <div class="step-box">
+                    <span class="step-number">4</span>
+                    <div class="step-title">Activar el Plugin</div>
+                    <div class="step-content">
+                        <ol>
+                            <li>Después de instalar, aparecerá un botón <strong>Activar plugin</strong></li>
+                            <li>Haz clic en él</li>
+                            <li>Espera a que se active (puede tomar unos segundos)</li>
+                        </ol>
+                    </div>
+                </div>
+                
+                <div class="success">
+                    <strong>✅ ¡Plugin Instalado y Activado!</strong> Ya aparecerá en el menú de WordPress.
+                </div>
+            </div>
+            
+            <!-- SECCIÓN 4: CONFIGURACIÓN -->
+            <div class="section">
+                <h2>⚙️ Configurar el Plugin</h2>
+                
+                <div class="step-box">
+                    <span class="step-number">1</span>
+                    <div class="step-title">Ir a Configuración</div>
+                    <div class="step-content">
+                        <ol>
+                            <li>En el menú izquierdo, aparecerá <strong>AI Content</strong></li>
+                            <li>Haz clic en <strong>AI Content → Configuración</strong></li>
+                        </ol>
+                    </div>
+                </div>
+                
+                <div class="step-box">
+                    <span class="step-number">2</span>
+                    <div class="step-title">Ingresar API Key de OpenAI</div>
+                    <div class="step-content">
+                        <ol>
+                            <li>Encuentra el campo <strong>"API Key de OpenAI"</strong></li>
+                            <li>Pega tu API Key que copiaste antes</li>
+                            <li>No dejes espacios antes o después</li>
+                        </ol>
+                    </div>
+                </div>
+                
+                <div class="step-box">
+                    <span class="step-number">3</span>
+                    <div class="step-title">Seleccionar Modelo de IA</div>
+                    <div class="step-content">
+                        <table>
+                            <tr>
+                                <th>Modelo</th>
+                                <th>Ventajas</th>
+                                <th>Costo</th>
+                            </tr>
+                            <tr>
+                                <td><strong>GPT-4</strong></td>
+                                <td>Mejor calidad, más creativo</td>
+                                <td>Más caro</td>
+                            </tr>
+                            <tr>
+                                <td><strong>GPT-3.5 Turbo</strong></td>
+                                <td>Buena calidad, más rápido</td>
+                                <td>Más barato ✅</td>
+                            </tr>
+                        </table>
+                        <p><strong>Recomendación:</strong> Comienza con GPT-3.5 Turbo para ahorrar costos.</p>
+                    </div>
+                </div>
+                
+                <div class="step-box">
+                    <span class="step-number">4</span>
+                    <div class="step-title">Configurar Generador de Imágenes</div>
+                    <div class="step-content">
+                        <table>
+                            <tr>
+                                <th>Opción</th>
+                                <th>Descripción</th>
+                                <th>Recomendado</th>
+                            </tr>
+                            <tr>
+                                <td><strong>DALL-E 3</strong></td>
+                                <td>Imágenes de alta calidad generadas por IA</td>
+                                <td>Si tienes presupuesto</td>
+                            </tr>
+                            <tr>
+                                <td><strong>DALL-E 2</strong></td>
+                                <td>Imágenes de buena calidad, más barato</td>
+                                <td>Alternativa media</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Unsplash (Gratis)</strong></td>
+                                <td>Imágenes reales libres de derechos</td>
+                                <td>Si no quieres gastar ✅</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="step-box">
+                    <span class="step-number">5</span>
+                    <div class="step-title">Guardar Configuración</div>
+                    <div class="step-content">
+                        <ol>
+                            <li>Desplázate hasta el final de la página</li>
+                            <li>Haz clic en el botón <strong>Guardar Configuración</strong></li>
+                            <li>Verás un mensaje de éxito confirmando los cambios</li>
+                        </ol>
+                    </div>
+                </div>
+                
+                <div class="success">
+                    <strong>✅ ¡Configuración Completada!</strong> Ahora puedes crear tu primer contenido.
+                </div>
+            </div>
+            
+            <!-- SECCIÓN 5: PRIMER USO -->
+            <div class="section">
+                <h2>🎯 Tu Primera Campaña</h2>
+                
+                <div class="step-box">
+                    <span class="step-number">1</span>
+                    <div class="step-title">Ir a Crear Campaña</div>
+                    <div class="step-content">
+                        <ol>
+                            <li>En el menú, ve a <strong>AI Content → Crear Campaña</strong></li>
+                        </ol>
+                    </div>
+                </div>
+                
+                <div class="step-box">
+                    <span class="step-number">2</span>
+                    <div class="step-title">Rellena el Formulario</div>
+                    <div class="step-content">
+                        <strong>Nombre de la Campaña:</strong> Dale un nombre descriptivo
+                        <div class="code-block">Ejemplo: "Recetas Saludables - Enero 2026"</div>
+                        
+                        <strong>Prompt de Generación:</strong> Describe qué quieres
+                        <div class="code-block">Ejemplo: "Crea 5 posts sobre recetas saludables, 1 por día durante 5 días. Incluye ingredientes y pasos. Optimiza para SEO."</div>
+                        
+                        <strong>Posts por Día:</strong> Cuántos posts diarios
+                        <div class="code-block">Recomendado: 1-3</div>
+                        
+                        <strong>Duración (días):</strong> Cuántos días durará la campaña
+                        <div class="code-block">Ejemplo: 30</div>
+                        
+                        <strong>Fecha de Inicio:</strong> Cuándo comenzar
+                        <div class="code-block">Hoy o en futuro</div>
+                    </div>
+                </div>
+                
+                <div class="step-box">
+                    <span class="step-number">3</span>
+                    <div class="step-title">Generar Contenido</div>
+                    <div class="step-content">
+                        <ol>
+                            <li>Revisa que todo esté correcto</li>
+                            <li>Haz clic en <strong>Generar Contenido</strong></li>
+                            <li>¡El sistema comenzará a crear tus posts automáticamente!</li>
+                        </ol>
+                    </div>
+                </div>
+                
+                <div class="step-box">
+                    <span class="step-number">4</span>
+                    <div class="step-title">Ver Progreso</div>
+                    <div class="step-content">
+                        <ol>
+                            <li>En el Dashboard aparecerá una barra de progreso</li>
+                            <li>Verás cuántos posts se han generado</li>
+                            <li>Puedes cerrar la página y seguir más tarde</li>
+                        </ol>
+                    </div>
+                </div>
+                
+                <div class="step-box">
+                    <span class="step-number">5</span>
+                    <div class="step-title">Revisar Posts</div>
+                    <div class="step-content">
+                        <ol>
+                            <li>Una vez generados, ve a <strong>Entradas</strong></li>
+                            <li>Verás tus posts recién creados</li>
+                            <li>Revísalos y haz ajustes si es necesario</li>
+                            <li>Los que están programados aparecerán como "Pendiente"</li>
+                        </ol>
+                    </div>
+                </div>
+                
+                <div class="success">
+                    <strong>✅ ¡Éxito!</strong> Tus posts se crearán y publicarán automáticamente según la programación.
+                </div>
+            </div>
+            
+            <!-- SECCIÓN 6: COSTOS -->
+            <div class="section">
+                <h2>💰 Entender los Costos</h2>
+                
+                <table>
+                    <tr>
+                        <th>Componente</th>
+                        <th>Modelo</th>
+                        <th>Costo por 1000</th>
+                    </tr>
+                    <tr>
+                        <td><strong>Contenido</strong></td>
+                        <td>GPT-3.5</td>
+                        <td>$0.50 - $1 USD</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Contenido</strong></td>
+                        <td>GPT-4</td>
+                        <td>$3 - $5 USD</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Imágenes</strong></td>
+                        <td>DALL-E 3</td>
+                        <td>$20 - $80 USD</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Imágenes</strong></td>
+                        <td>DALL-E 2</td>
+                        <td>$10 - $40 USD</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Imágenes</strong></td>
+                        <td>Unsplash</td>
+                        <td>$0 (Gratis)</td>
+                    </tr>
+                </table>
+                
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 5px; margin: 20px 0;">
+                    <h3>Ejemplo: Campaña de 30 Posts</h3>
+                    <p><strong>Opción 1 (Más barata):</strong> GPT-3.5 + Unsplash</p>
+                    <p style="color: #28a745; font-size: 1.2em; margin: 10px 0;"><strong>Total: $0.02 (casi gratis)</strong></p>
+                    
+                    <p><strong>Opción 2 (Recomendada):</strong> GPT-3.5 + DALL-E 2</p>
+                    <p style="color: #667eea; font-size: 1.2em; margin: 10px 0;"><strong>Total: ~$1 USD</strong></p>
+                    
+                    <p><strong>Opción 3 (Premium):</strong> GPT-4 + DALL-E 3</p>
+                    <p style="color: #764ba2; font-size: 1.2em; margin: 10px 0;"><strong>Total: ~$5 USD</strong></p>
+                </div>
+                
+                <div class="warning">
+                    <strong>💡 Consejo:</strong> Comienza con la opción más barata para probar. Una vez que veas resultados, puedes mejorar la calidad usando modelos más caros.
+                </div>
+            </div>
+            
+            <!-- SECCIÓN 7: PROBLEMAS -->
+            <div class="section">
+                <h2>🔧 Solucionar Problemas</h2>
+                
+                <div class="step-box">
+                    <div class="step-title">❌ "Error: API Key inválida"</div>
+                    <div class="step-content">
+                        <strong>Solución:</strong>
+                        <ol>
+                            <li>Verifica que copiaste completa tu API Key</li>
+                            <li>No debe haber espacios antes o después</li>
+                            <li>Ve a platform.openai.com para verificar que existe</li>
+                            <li>Si está expirada, genera una nueva</li>
+                        </ol>
+                    </div>
+                </div>
+                
+                <div class="step-box">
+                    <div class="step-title">❌ "Error: No hay créditos suficientes"</div>
+                    <div class="step-content">
+                        <strong>Solución:</strong>
+                        <ol>
+                            <li>Ve a https://platform.openai.com/account/billing/overview</li>
+                            <li>Añade un método de pago (tarjeta de crédito)</li>
+                            <li>OpenAI necesita un saldo para funcionar</li>
+                            <li>Espera 5 minutos y reinenta</li>
+                        </ol>
+                    </div>
+                </div>
+                
+                <div class="step-box">
+                    <div class="step-title">❌ "Los posts se quedan en 'En proceso'"</div>
+                    <div class="step-content">
+                        <strong>Solución:</strong>
+                        <ol>
+                            <li>Espera unos minutos (la generación toma tiempo)</li>
+                            <li>Recarga la página</li>
+                            <li>Revisa que tengas créditos en OpenAI</li>
+                            <li>Intenta con menos posts (1 primero, luego más)</li>
+                        </ol>
+                    </div>
+                </div>
+                
+                <div class="step-box">
+                    <div class="step-title">❌ "Las imágenes no se generan"</div>
+                    <div class="step-content">
+                        <strong>Solución:</strong>
+                        <ol>
+                            <li>Cambia a "Unsplash" en Configuración (es gratis)</li>
+                            <li>Verifica que tengas créditos para DALL-E</li>
+                            <li>Si usas Unsplash, asegúrate de tener su API Key</li>
+                            <li>Intenta generar sin imágenes primero</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- SECCIÓN 8: SIGUIENTES PASOS -->
+            <div class="section">
+                <h2>🚀 Siguientes Pasos</h2>
+                
+                <div class="checklist">
+                    <h3>Completa estos pasos después de instalar:</h3>
+                    <label>
+                        <input type="checkbox"> ✅ Creé mi primer campaña de prueba (3-5 posts)
+                    </label>
+                    <label>
+                        <input type="checkbox"> ✅ Generé los posts exitosamente
+                    </label>
+                    <label>
+                        <input type="checkbox"> ✅ Revisé la calidad del contenido
+                    </label>
+                    <label>
+                        <input type="checkbox"> ✅ Publiqué o programé los primeros posts
+                    </label>
+                    <label>
+                        <input type="checkbox"> ✅ Monitoreé el engagement de los nuevos posts
+                    </label>
+                    <label>
+                        <input type="checkbox"> ✅ Creé campañas más grandes (20-30 posts)
+                    </label>
+                    <label>
+                        <input type="checkbox"> ✅ Establecí un calendario regular de contenido
+                    </label>
+                </div>
+            </div>
+            
+            <!-- SECCIÓN 9: DOCUMENTACIÓN -->
+            <div class="section">
+                <h2>📖 Documentación Adicional</h2>
+                
+                <p>Para más detalles, consulta estos archivos:</p>
+                
+                <div style="margin-top: 20px;">
+                    <p><strong>📄 README.md</strong> - Visión general del plugin</p>
+                    <p><strong>📄 ARQUITECTURA.md</strong> - Cómo funciona técnicamente</p>
+                    <p><strong>📄 INSTRUCCIONES-INSTALACION-MANUAL.md</strong> - Instalación detallada</p>
+                    <p><strong>📄 ROADMAP.md</strong> - Plan de desarrollo</p>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>📦 <strong>WP AI Content Scheduler</strong> - Automatiza tu contenido con IA</p>
+            <p style="margin-top: 10px; color: #666;">
+                <strong>Estado:</strong> ✅ Listo para instalar
+            </p>
+            <p style="margin-top: 10px; color: #999; font-size: 0.9em;">
+                Creado: 7 de enero de 2026 | Versión: 1.0.0
+            </p>
+        </footer>
+    </div>
+</body>
+</html>

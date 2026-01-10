@@ -1,0 +1,62 @@
+# WordPress
+wp-config.php
+wp-content/uploads/
+wp-content/cache/
+wp-content/backup-db/
+wp-content/advanced-cache.php
+wp-content/wp-cache-config.php
+.htaccess
+
+# Plugin development
+*.log
+*.sql
+*.sqlite
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Dependency directories
+/vendor/
+/node_modules/
+
+# Build files
+/dist/
+/build/
+*.min.js
+*.min.css
+*.zip
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Test coverage
+/coverage/
+/.phpunit.result.cache
+
+# Composer
+composer.lock
+
+# NPM
+package-lock.json
+yarn.lock
+
+# Temporary files
+/tmp/
+*.tmp
+*.bak
+
+# API Keys (NUNCA subir)
+*api-key*
+*secret*
+.api_keys
+
+# WordPress debug
+debug.log
+error_log

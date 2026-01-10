@@ -1,0 +1,304 @@
+/* Estilos para Metabox Generador de Imágenes */
+.wpai-metabox-wrapper {
+    padding: 16px;
+    background: #f9f9f9;
+    border-radius: 8px;
+}
+
+.wpai-metabox-info {
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    background: #fff;
+    border-left: 4px solid #2271b1;
+    border-radius: 4px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.wpai-form-group {
+    margin-bottom: 16px;
+}
+
+.wpai-form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    font-size: 13px;
+    color: #1d2327;
+}
+
+.wpai-form-group textarea {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #8c8f94;
+    border-radius: 4px;
+    font-size: 13px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, sans-serif;
+    resize: vertical;
+    min-height: 80px;
+    transition: border-color 0.2s;
+}
+
+.wpai-form-group textarea:focus {
+    border-color: #2271b1;
+    outline: none;
+    box-shadow: 0 0 0 1px #2271b1;
+}
+
+.wpai-form-group .description {
+    margin-top: 6px;
+    font-size: 12px;
+    color: #646970;
+}
+
+.wpai-btn-generate {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: #2271b1;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.wpai-btn-generate:hover:not(:disabled) {
+    background: #135e96;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(34, 113, 177, 0.3);
+}
+
+.wpai-btn-generate:disabled {
+    background: #8c8f94;
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.wpai-loading {
+    display: none;
+    text-align: center;
+    padding: 24px;
+    background: #fff;
+    border-radius: 4px;
+    margin-top: 16px;
+}
+
+.wpai-loading.active {
+    display: block;
+}
+
+.wpai-spinner {
+    display: inline-block;
+    width: 40px;
+    height: 40px;
+    border: 4px solid #f3f3f3;
+    border-top: 4px solid #2271b1;
+    border-radius: 50%;
+    animation: wpai-spin 1s linear infinite;
+    margin-bottom: 12px;
+}
+
+@keyframes wpai-spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.wpai-loading p {
+    margin: 0;
+    font-size: 13px;
+    color: #646970;
+}
+
+.wpai-preview {
+    display: none;
+    background: #fff;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 16px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    animation: wpai-fadein 0.3s ease-in;
+}
+
+.wpai-preview.active {
+    display: block;
+}
+
+@keyframes wpai-fadein {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.wpai-preview-header {
+    padding: 12px 16px;
+    background: #f6f7f7;
+    border-bottom: 1px solid #dcdcde;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.wpai-preview-image {
+    position: relative;
+    padding-top: 66.67%; /* Aspect ratio 3:2 */
+    background: #f0f0f1;
+}
+
+.wpai-preview-image img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.wpai-preview-actions {
+    padding: 12px 16px;
+    background: #fafafa;
+    border-top: 1px solid #dcdcde;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.wpai-preview-actions button {
+    flex: 1;
+    min-width: 120px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 12px;
+    font-size: 13px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.wpai-preview-actions button:hover:not(:disabled) {
+    transform: translateY(-1px);
+}
+
+.wpai-preview-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.wpai-message {
+    display: none;
+    padding: 12px 16px;
+    border-radius: 4px;
+    margin-top: 12px;
+    font-size: 13px;
+    animation: wpai-slidein 0.3s ease-out;
+}
+
+.wpai-message.active {
+    display: block;
+}
+
+@keyframes wpai-slidein {
+    from {
+        opacity: 0;
+        transform: translateX(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.wpai-message.success {
+    background: #edfaef;
+    border-left: 4px solid #00a32a;
+    color: #007017;
+}
+
+.wpai-message.error {
+    background: #fcf0f1;
+    border-left: 4px solid #d63638;
+    color: #a00;
+}
+
+/* Editor de imagen simple */
+.wpai-image-editor {
+    display: none;
+    padding: 16px;
+    background: #fff;
+    border-radius: 4px;
+    margin-top: 16px;
+}
+
+.wpai-image-editor.active {
+    display: block;
+}
+
+.wpai-editor-canvas-wrapper {
+    position: relative;
+    margin-bottom: 16px;
+    border: 1px solid #dcdcde;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.wpai-editor-canvas {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+.wpai-editor-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px;
+    background: #f6f7f7;
+    border-radius: 4px;
+}
+
+.wpai-editor-control {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.wpai-editor-control label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.wpai-editor-control input[type="range"] {
+    width: 120px;
+}
+
+.wpai-editor-buttons {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.wpai-editor-buttons button {
+    flex: 1;
+    padding: 8px 16px;
+    font-size: 13px;
+}
+
+@media (max-width: 782px) {
+    .wpai-preview-actions {
+        flex-direction: column;
+    }
+    
+    .wpai-preview-actions button {
+        width: 100%;
+    }
+}
