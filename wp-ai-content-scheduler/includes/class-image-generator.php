@@ -15,7 +15,7 @@ class WPAI_Image_Generator {
     private $api_key;
     
     public function __construct() {
-        $this->generator_type = get_option('wpai_image_generator', 'dalle-3');
+        $this->generator_type = get_option('wpai_image_provider', 'dall-e-3');
         $this->api_key = get_option('wpai_openai_api_key', '');
     }
     
@@ -45,16 +45,13 @@ class WPAI_Image_Generator {
      */
     private function generate_image($prompt) {
         switch ($this->generator_type) {
-            case 'dalle-3':
-            case 'dalle-2':
+            case 'dall-e-3':
+            case 'dall-e-2':
                 return $this->generate_with_dalle($prompt);
-            
-            case 'stable-diffusion':
-                return $this->generate_with_stable_diffusion($prompt);
-            
+
             case 'unsplash':
                 return $this->get_from_unsplash($prompt);
-            
+
             default:
                 return null;
         }
@@ -74,7 +71,7 @@ class WPAI_Image_Generator {
             'model' => $this->generator_type,
             'prompt' => $this->enhance_image_prompt($prompt),
             'n' => 1,
-            'size' => $this->generator_type === 'dalle-3' ? '1024x1024' : '512x512',
+            'size' => $this->generator_type === 'dall-e-3' ? '1024x1024' : '512x512',
             'quality' => 'standard'
         );
         

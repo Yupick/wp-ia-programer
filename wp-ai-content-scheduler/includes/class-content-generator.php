@@ -33,13 +33,17 @@ class WPAI_Content_Generator {
     public function generate_campaign($prompt, $settings = array()) {
         try {
             error_log('WPAI: ========== INICIO GENERACIÓN CAMPAÑA ==========');
-            error_log('WPAI: Prompt recibido: ' . substr($prompt, 0, 200) . '...');
-            error_log('WPAI: Settings: ' . print_r($settings, true));
+            if (defined('WP_DEBUG') && WP_DEBUG) {
+                error_log('WPAI: Prompt recibido: ' . substr($prompt, 0, 200) . '...');
+                error_log('WPAI: Settings: ' . print_r($settings, true));
+            }
             
             // 1. Parsear el prompt para extraer información
             $parser = new WPAI_Prompt_Parser();
             $parsed_data = $parser->parse($prompt);
-            error_log('WPAI: Datos parseados: ' . print_r($parsed_data, true));
+            if (defined('WP_DEBUG') && WP_DEBUG) {
+                error_log('WPAI: Datos parseados: ' . print_r($parsed_data, true));
+            }
             
             // 2. Generar plan editorial con IA
             $editorial_plan = $this->generate_editorial_plan($parsed_data, $settings);
@@ -50,39 +54,67 @@ class WPAI_Content_Generator {
             error_log('WPAI: Campaña creada con ID: ' . $campaign_id);
             
             // 4. Generar todos los posts inmediatamente
+            $total_planned   = count($editorial_plan['posts']);
             $generated_count = $this->generate_all_posts_now($campaign_id, $editorial_plan, $settings);
-            
-            // 5. Actualizar estado de la campaña a 'completed'
+
+            // 5. Actualizar estado según resultado real
+            if ($generated_count === 0) {
+                $final_status = 'failed';
+            } elseif ($generated_count < $total_planned) {
+                $final_status = 'partial';
+            } else {
+                $final_status = 'completed';
+            }
+
             global $wpdb;
             $table = $wpdb->prefix . 'ai_content_campaigns';
             $wpdb->update(
                 $table,
-                array('status' => 'completed'),
+                array('status' => $final_status),
                 array('id' => $campaign_id)
             );
-            
-            error_log('WPAI: ========== FIN GENERACIÓN CAMPAÑA ==========');
-            
+
+            error_log('WPAI: ========== FIN GENERACIÓN CAMPAÑA ========== Estado: ' . $final_status);
+
+            $success = ($generated_count > 0);
             return array(
-                'success' => true,
-                'campaign_id' => $campaign_id,
-                'total_posts' => count($editorial_plan['posts']),
+                'success'         => $success,
+                'campaign_id'     => $campaign_id,
+                'total_posts'     => $total_planned,
                 'generated_posts' => $generated_count,
-                'message' => sprintf(
-                    __('¡Campaña creada exitosamente! %d posts generados y programados.', 'wp-ai-content-scheduler'),
-                    $generated_count
-                )
+                'status'          => $final_status,
+                'message'         => $success
+                    ? sprintf(
+                        __('¡Campaña creada! %d/%d posts generados y programados.', 'wp-ai-content-scheduler'),
+                        $generated_count,
+                        $total_planned
+                    )
+                    : __('No se pudo generar ningún post. Revisa tu clave de API y los logs.', 'wp-ai-content-scheduler'),
+                'error'           => $success ? null : __('Generación fallida.', 'wp-ai-content-scheduler'),
             );
             
         } catch (Exception $e) {
             error_log('WPAI: ERROR en generate_campaign: ' . $e->getMessage());
+            // Marcar campaña como fallida si ya fue creada
+            if (!empty($campaign_id)) {
+                global $wpdb;
+                $table = $wpdb->prefix . 'ai_content_campaigns';
+                $wpdb->update(
+                    $table,
+                    array(
+                        'status'    => 'failed',
+                        'settings'  => json_encode(array('error' => $e->getMessage())),
+                    ),
+                    array('id' => $campaign_id)
+                );
+            }
             return array(
                 'success' => false,
-                'error' => $e->getMessage()
+                'error'   => $e->getMessage(),
             );
         }
     }
-    
+
     /**
      * Calcular fechas de publicación basado en días seleccionados
      * 
@@ -110,20 +142,21 @@ class WPAI_Content_Generator {
         if (!empty($settings['publishing_days']) && is_array($settings['publishing_days'])) {
             $selected_days = $settings['publishing_days'];
             $publishing_times = isset($settings['publishing_times']) ? $settings['publishing_times'] : array();
+            $duration = isset($settings['duration']) ? max(1, intval($settings['duration'])) : 30;
             
             error_log('WPAI: Usando días específicos: ' . implode(', ', $selected_days));
             
             $current_date = strtotime($start_date);
             $posts_added = 0;
-            $max_iterations = 365; // Evitar loops infinitos
+            // Respetar ventana de duración para no publicar fuera del rango pedido.
+            $end_date = strtotime('+' . ($duration - 1) . ' day', $current_date);
+            $max_iterations = max($duration, 1); // Evitar loops infinitos
             $iterations = 0;
             
-            while ($posts_added < $total_posts && $iterations < $max_iterations) {
+            while ($posts_added < $total_posts && $iterations < $max_iterations && $current_date <= $end_date) {
                 $iterations++;
-                $day_name = strtolower(date('l', $current_date));
-                
-                // Convertir nombre del día a clave de array (lunes -> monday, etc.)
-                $day_key = array_search($day_map[$day_name], array_flip($day_map));
+                // date('l') devuelve nombre en inglés (Monday, Tuesday...)
+                $day_key = strtolower(date('l', $current_date));
                 
                 // Si este día está seleccionado
                 if (in_array($day_key, $selected_days)) {
@@ -596,9 +629,11 @@ Escribe el contenido en HTML limpio:",
             implode(', ', $post_data['keywords'])
         );
         
-        error_log('WPAI: === Generando contenido para post ===');
-        error_log('WPAI: Título: ' . $post_data['title']);
-        error_log('WPAI: Prompt (primeros 300 chars): ' . substr($prompt, 0, 300) . '...');
+        if (defined('WP_DEBUG') && WP_DEBUG) {
+            error_log('WPAI: === Generando contenido para post ===');
+            error_log('WPAI: Título: ' . $post_data['title']);
+            error_log('WPAI: Prompt (primeros 300 chars): ' . substr($prompt, 0, 300) . '...');
+        }
         
         $content = $this->ai_connector->generate_completion($prompt, array(
             'temperature' => 0.7,
@@ -681,10 +716,19 @@ Escribe el contenido en HTML limpio:",
                 
                 case 'unsplash':
                     $unsplash = new WPAI_Unsplash_API();
-                    $image_id = $unsplash->download_image(
-                        $keywords,
-                        $post_data['title']
-                    );
+                    $image_data = $unsplash->search_image($keywords);
+                    if ($image_data && isset($image_data['url'])) {
+                        $attachment_id = $unsplash->download_and_attach_image(
+                            $image_data['url'],
+                            $post_data['title']
+                        );
+                        if (!is_wp_error($attachment_id)) {
+                            $image_id = $attachment_id;
+                            if (!empty($image_data['photographer'])) {
+                                update_post_meta($image_id, '_wpai_image_credit', $image_data['photographer']);
+                            }
+                        }
+                    }
                     break;
                 
                 default:

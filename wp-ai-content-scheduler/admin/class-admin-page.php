@@ -323,7 +323,7 @@ class WPAI_Admin_Page {
         
         global $wpdb;
         $table = $wpdb->prefix . 'ai_posts_pending';
-        $pending_posts = $wpdb->get_results("SELECT * FROM $table WHERE status = 'pending' ORDER BY created_at DESC");
+        $pending_posts = $wpdb->get_results($wpdb->prepare("SELECT * FROM $table WHERE status = %s ORDER BY created_at DESC", 'pending'));
         
         ?>
         <div class="wrap wpai-container">

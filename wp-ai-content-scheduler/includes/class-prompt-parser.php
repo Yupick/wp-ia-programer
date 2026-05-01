@@ -10,6 +10,26 @@ if (!defined('ABSPATH')) {
 }
 
 class WPAI_Prompt_Parser {
+
+    /**
+     * Normaliza texto para matching robusto (acentos, mayúsculas, espacios).
+     *
+     * @param string $text
+     * @return string
+     */
+    private function normalize_text($text) {
+        $text = strtolower((string) $text);
+        $text = strtr($text, array(
+            'á' => 'a', 'à' => 'a', 'ä' => 'a', 'â' => 'a',
+            'é' => 'e', 'è' => 'e', 'ë' => 'e', 'ê' => 'e',
+            'í' => 'i', 'ì' => 'i', 'ï' => 'i', 'î' => 'i',
+            'ó' => 'o', 'ò' => 'o', 'ö' => 'o', 'ô' => 'o',
+            'ú' => 'u', 'ù' => 'u', 'ü' => 'u', 'û' => 'u',
+            'ñ' => 'n'
+        ));
+
+        return preg_replace('/\s+/', ' ', trim($text));
+    }
     
     /**
      * Parsear prompt del usuario
@@ -65,11 +85,13 @@ class WPAI_Prompt_Parser {
      * Extraer frecuencia (posts por día)
      */
     private function extract_frequency($prompt) {
-        if (preg_match('/(\d+)\s*(?:por\s+d[ií]a|diarios?)/i', $prompt, $matches)) {
+        $normalized = $this->normalize_text($prompt);
+
+        if (preg_match('/(\d+)\s*(?:posts?|publicaciones?|articulos?)?\s*(?:por\s+dia|diarios?)/i', $normalized, $matches)) {
             return intval($matches[1]);
         }
         
-        if (preg_match('/(\d+)\s*(?:por\s+semana|semanales?)/i', $prompt, $matches)) {
+        if (preg_match('/(\d+)\s*(?:posts?|publicaciones?|articulos?)?\s*(?:por\s+semana|semanales?)/i', $normalized, $matches)) {
             return round(intval($matches[1]) / 7, 1);
         }
         
@@ -80,15 +102,17 @@ class WPAI_Prompt_Parser {
      * Extraer duración en días
      */
     private function extract_duration($prompt) {
-        if (preg_match('/(\d+)\s*d[ií]as?/i', $prompt, $matches)) {
+        $normalized = $this->normalize_text($prompt);
+
+        if (preg_match('/(\d+)\s*dias?/i', $normalized, $matches)) {
             return intval($matches[1]);
         }
         
-        if (preg_match('/(\d+)\s*semanas?/i', $prompt, $matches)) {
+        if (preg_match('/(\d+)\s*semanas?/i', $normalized, $matches)) {
             return intval($matches[1]) * 7;
         }
         
-        if (preg_match('/(\d+)\s*meses?/i', $prompt, $matches)) {
+        if (preg_match('/(\d+)\s*meses?/i', $normalized, $matches)) {
             return intval($matches[1]) * 30;
         }
         
@@ -100,19 +124,20 @@ class WPAI_Prompt_Parser {
      */
     private function extract_requirements($prompt) {
         $requirements = array();
+        $normalized = $this->normalize_text($prompt);
         
         // SEO
-        if (preg_match('/seo|optimizado/i', $prompt)) {
+        if (preg_match('/seo|optimizado/i', $normalized)) {
             $requirements[] = 'seo_optimized';
         }
         
         // Imágenes
-        if (preg_match('/im[áa]genes?|fotos?|visuales?/i', $prompt)) {
+        if (preg_match('/imagenes?|fotos?|visuales?/i', $normalized)) {
             $requirements[] = 'generate_images';
         }
         
         // Redes sociales
-        if (preg_match('/redes\s+sociales|instagram|facebook|twitter/i', $prompt)) {
+        if (preg_match('/redes\s+sociales|instagram|facebook|twitter/i', $normalized)) {
             $requirements[] = 'social_media';
         }
         

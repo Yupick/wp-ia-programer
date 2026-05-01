@@ -1,5 +1,5 @@
 {
-  "name": "wp-ai-content-scheduler",
+  "name": "wpai/wp-ai-content-scheduler",
   "description": "WordPress plugin para generar y programar contenido con IA",
   "version": "1.6.0",
   "type": "wordpress-plugin",

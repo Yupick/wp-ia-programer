@@ -78,6 +78,7 @@ class WP_AI_Content_Scheduler {
             require_once WPAI_PLUGIN_DIR . 'admin/class-image-generator-metabox.php';
             require_once WPAI_PLUGIN_DIR . 'admin/class-image-generator-page.php';
             require_once WPAI_PLUGIN_DIR . 'admin/class-text-generator-page.php';
+            require_once WPAI_PLUGIN_DIR . 'admin/class-diagnostic-page.php';
         }
     }
     
@@ -196,8 +197,17 @@ class WP_AI_Content_Scheduler {
             'wp-ai-settings',
             array('WPAI_Settings', 'render_settings_page')
         );
+
+        add_submenu_page(
+            'wp-ai-content',
+            __('Diagnóstico', 'wp-ai-content-scheduler'),
+            __('🔍 Diagnóstico', 'wp-ai-content-scheduler'),
+            'manage_options',
+            'wp-ai-diagnostic',
+            array('WPAI_Diagnostic_Page', 'render_page')
+        );
     }
-    
+
     /**
      * Encolar assets del admin
      */
@@ -260,7 +270,7 @@ class WP_AI_Content_Scheduler {
     public function register_settings() {
         register_setting('wpai_settings', 'wpai_openai_api_key');
         register_setting('wpai_settings', 'wpai_ai_model');
-        register_setting('wpai_settings', 'wpai_image_generator');
+        // wpai_image_generator eliminado — unificado en wpai_image_provider (P1.1)
         register_setting('wpai_settings', 'wpai_default_category');
         register_setting('wpai_settings', 'wpai_auto_seo');
     }
@@ -317,11 +327,19 @@ class WP_AI_Content_Scheduler {
                 $publishing_days = json_decode(stripslashes($publishing_days), true);
             }
             
+            // Validar y limitar rangos
+            $posts_per_day = max(1, min(10, absint($_POST['posts_per_day'] ?? 2)));
+            $duration      = max(1, min(365, absint($_POST['duration'] ?? 30)));
+            $start_date    = sanitize_text_field($_POST['start_date'] ?? date('Y-m-d'));
+            if (!DateTime::createFromFormat('Y-m-d', $start_date)) {
+                $start_date = date('Y-m-d');
+            }
+
             $settings = array(
                 'campaign_name' => sanitize_text_field($_POST['campaign_name'] ?? ''),
-                'posts_per_day' => absint($_POST['posts_per_day'] ?? 2),
-                'duration' => absint($_POST['duration'] ?? 30),
-                'start_date' => sanitize_text_field($_POST['start_date'] ?? date('Y-m-d')),
+                'posts_per_day' => $posts_per_day,
+                'duration' => $duration,
+                'start_date' => $start_date,
                 'ai_model' => sanitize_text_field($_POST['ai_model'] ?? 'gpt-4'),
                 'image_generator' => get_option('wpai_image_provider', 'pollinations'),
                 'publishing_days' => $publishing_days,
@@ -330,10 +348,12 @@ class WP_AI_Content_Scheduler {
                 'generate_images' => isset($_POST['generate_images']) ? intval($_POST['generate_images']) : 0
             );
             
-            error_log('WPAI AJAX: Días recibidos: ' . print_r($publishing_days, true));
-            error_log('WPAI AJAX: Horarios: ' . print_r($publishing_times, true));
-            error_log('WPAI AJAX: Requiere aprobación: ' . $settings['require_approval']);
-            error_log('WPAI AJAX: Generar imágenes: ' . $settings['generate_images']);
+            if (defined('WP_DEBUG') && WP_DEBUG) {
+                error_log('WPAI AJAX: Días recibidos: ' . print_r($publishing_days, true));
+                error_log('WPAI AJAX: Horarios: ' . print_r($publishing_times, true));
+                error_log('WPAI AJAX: Requiere aprobación: ' . $settings['require_approval']);
+                error_log('WPAI AJAX: Generar imágenes: ' . $settings['generate_images']);
+            }
             
             // Generar campaña
             $generator = new WPAI_Content_Generator();
@@ -571,7 +591,7 @@ class WP_AI_Content_Scheduler {
         try {
             global $wpdb;
             $table = $wpdb->prefix . 'ai_posts_pending';
-            $posts = $wpdb->get_results("SELECT * FROM $table WHERE status = 'pending' ORDER BY created_at DESC");
+            $posts = $wpdb->get_results($wpdb->prepare("SELECT * FROM $table WHERE status = %s ORDER BY created_at DESC", 'pending'));
             
             wp_send_json_success(array(
                 'posts' => $posts,
@@ -652,7 +672,7 @@ class WP_AI_Content_Scheduler {
                 if ($pending_post->scheduled_date) {
                     wp_schedule_single_event(
                         strtotime($pending_post->scheduled_date),
-                        'publish_scheduled_post',
+                        'wpai_publish_scheduled_post',
                         array($wp_post_id)
                     );
                 }
