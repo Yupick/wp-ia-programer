@@ -285,7 +285,6 @@ class WPAI_Settings {
             'wpai_image_provider',
             'wpai_unsplash_api_key',
             'wpai_ai_model',
-            'wpai_image_generator',
             'wpai_auto_seo',
             'wpai_auto_keywords',
             'wpai_ai_create_categories',

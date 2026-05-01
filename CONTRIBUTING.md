@@ -252,3 +252,48 @@ Todos los PRs requieren:
 Los contribuidores serán listados en el CHANGELOG y README.
 
 ¡Gracias por contribuir! 🙌
+
+## ✅ Checklist de Release
+
+Antes de etiquetar una nueva versión, el maintainer debe confirmar **cada punto** de esta lista.
+
+### 1. Calidad de código
+
+- [ ] `php -l wp-ai-content-scheduler.php` y todos los archivos de `includes/` y `admin/` → sin errores de sintaxis
+- [ ] `composer phpcs` pasa sin errores críticos (o los warnings están documentados como excepciones aceptadas)
+- [ ] No quedan instrucciones `var_dump`, `print_r` ni `die()` de depuración temporal
+
+### 2. Tests
+
+- [ ] `composer install` ejecutado con éxito (vendor/ actualizado)
+- [ ] `composer test` (PHPUnit) → todos los tests pasan (`OK, N tests, M assertions`)
+- [ ] Cobertura: los módulos críticos (`class-content-generator.php`, `class-prompt-parser.php`) tienen al menos un test de smoke
+
+### 3. Funcional — smoke tests manuales
+
+- [ ] Crear una campaña desde el panel admin → se generan posts correctamente
+- [ ] El proveedor de IA activo (OpenAI/Groq/Claude) responde sin error 500
+- [ ] El proveedor de imágenes activo (Pollinations/HuggingFace/Unsplash) adjunta imagen al post
+- [ ] El cron (`wpai_publish_scheduled_post`) publica el post en la fecha/hora configurada
+- [ ] Panel "🔍 Diagnóstico" (`wp-ai-diagnostic`) muestra estado correcto de cron y APIs
+- [ ] Ningún error PHP en el log de WordPress tras las operaciones anteriores
+
+### 4. Documentación y versión
+
+- [ ] `CHANGELOG.md` tiene entrada para la nueva versión (formato `## [X.Y.Z] - YYYY-MM-DD`)
+- [ ] Constante `WPAI_VERSION` en `wp-ai-content-scheduler.php` actualizada
+- [ ] `Version:` en el encabezado del plugin (bloque de comentario) actualizada
+- [ ] `README.md` actualizado si cambia algún requisito o funcionalidad pública
+
+### 5. Seguridad
+
+- [ ] Todas las queries SQL usan `$wpdb->prepare()` para parámetros variables
+- [ ] Todos los inputs AJAX tienen `check_ajax_referer()` y validación de rangos
+- [ ] Los datos de salida HTML usan `esc_html()` / `esc_url()` / `esc_attr()` según corresponda
+- [ ] Ninguna API key ni dato sensible se loguea fuera de `WP_DEBUG`
+
+### 6. Empaquetado
+
+- [ ] Directorio `vendor/` **excluido** del zip de distribución (o incluir solo las dependencias de producción)
+- [ ] Directorio `tests/` excluido del zip de distribución
+- [ ] El archivo `.zip` resultante se instala limpio en un WordPress de prueba sin errores de activación
