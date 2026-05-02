@@ -7,6 +7,17 @@ y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-05-01
+
+### Fixed
+- Flujo de creación ajustado para exigir previsualización vigente antes de guardar campaña desde el botón "Generar Contenido".
+- Eliminada la doble confirmación al borrar campañas para evitar errores por doble ejecución.
+- Recarga automática tras eliminación exitosa para reflejar el estado real de la lista sin confusión.
+- Corregida la consulta del selector de campañas en calendario usando `campaign_name` (alias `title`) para evitar error SQL por columna inexistente.
+
+### Changed
+- Versión del plugin y metadatos de build actualizados a `1.7.1`.
+
 ### Planeado para v1.1
 - Soporte multi-idioma
 - Templates de prompts guardados

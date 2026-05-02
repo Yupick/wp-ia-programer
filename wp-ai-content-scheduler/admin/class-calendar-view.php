@@ -59,7 +59,7 @@ class WPAI_Calendar_View {
         
         $table = $wpdb->prefix . 'ai_content_campaigns';
         $campaigns = $wpdb->get_results(
-            "SELECT id, title, status, posts_generated, created_at FROM {$table} ORDER BY created_at DESC"
+            "SELECT id, campaign_name AS title, status, posts_generated, created_at FROM {$table} ORDER BY created_at DESC"
         );
         
         ?>

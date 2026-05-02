@@ -311,8 +311,7 @@ class WPAI_Admin_Page {
                         
                         <button type="button" 
                                 class="wpai-button wpai-button-danger wpai-delete-campaign" 
-                                data-campaign-id="<?php echo $campaign->id; ?>"
-                                onclick="return confirm('¿Estás seguro de que quieres eliminar esta campaña y todos sus posts asociados?');">
+                                data-campaign-id="<?php echo $campaign->id; ?>">
                             🗑️ <?php _e('Eliminar', 'wp-ai-content-scheduler'); ?>
                         </button>
                     </div>

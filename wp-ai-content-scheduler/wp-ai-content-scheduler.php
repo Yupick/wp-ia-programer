@@ -3,7 +3,7 @@
  * Plugin Name: WP AI Content Scheduler
  * Plugin URI: https://github.com/tu-usuario/wp-ai-content-scheduler
  * Description: Genera, programa y publica contenido automáticamente usando Inteligencia Artificial
- * Version: 1.7.0
+ * Version: 1.7.1
  * Author: Cristian Saqueta Melo
  * Author URI: https://nightslayer.com.ar
  * License: GPL v2 or later
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Constantes del plugin
-define('WPAI_VERSION', '1.7.0');
+define('WPAI_VERSION', '1.7.1');
 define('WPAI_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('WPAI_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('WPAI_PLUGIN_BASENAME', plugin_basename(__FILE__));

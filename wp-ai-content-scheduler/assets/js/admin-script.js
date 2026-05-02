@@ -7,6 +7,7 @@
     'use strict';
 
     const WPAI = {
+        previewSignature: null,
         
         /**
          * Inicializar el plugin
@@ -61,6 +62,7 @@
             if ($form.length) {
                 console.log('WPAI: Formulario encontrado, vinculando submit');
                 $form.on('submit', this.generateCampaign.bind(this));
+                $form.on('input change', 'input, textarea, select', this.invalidatePreview.bind(this));
             } else {
                 console.warn('WPAI: ⚠️ Formulario #wpai-campaign-form NO encontrado');
             }
@@ -122,6 +124,15 @@
                 return;
             }
 
+            if (!this.hasCurrentPreview(formData)) {
+                console.log('WPAI: 👁️ Se requiere previsualización antes de guardar');
+                this.previewCampaign(null, {
+                    formData: this.collectCampaignFormData('wpai_preview_campaign'),
+                    requestedByGenerate: true
+                });
+                return;
+            }
+
             console.log('WPAI: ✅ Validación pasada, mostrando loading...');
 
             // Mostrar loading
@@ -173,11 +184,48 @@
         },
 
         /**
+         * Obtener firma estable del formulario para validar que la preview siga vigente.
+         */
+        getPreviewSignature: function(formData) {
+            return JSON.stringify({
+                campaign_name: formData.campaign_name || '',
+                prompt: formData.prompt || '',
+                posts_per_day: formData.posts_per_day || '',
+                duration: formData.duration || '',
+                start_date: formData.start_date || '',
+                publishing_days: formData.publishing_days || '[]',
+                publishing_times: formData.publishing_times || '{}',
+                require_approval: formData.require_approval || 0,
+                generate_images: formData.generate_images || 0,
+                ai_model: formData.ai_model || ''
+            });
+        },
+
+        /**
+         * Invalidar preview previa cuando cambia el formulario.
+         */
+        invalidatePreview: function() {
+            this.previewSignature = null;
+            $('#wpai-campaign-preview-panel').addClass('wpai-hidden');
+        },
+
+        /**
+         * Comprobar si la preview actual coincide con los datos vigentes del formulario.
+         */
+        hasCurrentPreview: function(formData) {
+            return this.previewSignature === this.getPreviewSignature(formData);
+        },
+
+        /**
          * Previsualizar campaña sin persistir datos.
          */
-        previewCampaign: function(e) {
-            e.preventDefault();
-            const formData = this.collectCampaignFormData('wpai_preview_campaign');
+        previewCampaign: function(e, options) {
+            if (e && typeof e.preventDefault === 'function') {
+                e.preventDefault();
+            }
+
+            const previewOptions = options || {};
+            const formData = previewOptions.formData || this.collectCampaignFormData('wpai_preview_campaign');
 
             if (!this.validateForm(formData)) {
                 return;
@@ -192,8 +240,20 @@
                 data: formData,
                 success: (response) => {
                     if (response.success && response.data && response.data.preview) {
+                        this.previewSignature = this.getPreviewSignature(formData);
                         this.renderCampaignPreview(response.data.preview);
-                        this.showNotification('success', response.data.message || 'Previsualización generada');
+
+                        if (previewOptions.requestedByGenerate) {
+                            this.showNotification('success', 'Vista previa generada. Revisa la campaña y pulsa nuevamente Generar Contenido para guardarla.');
+                            const $panel = $('#wpai-campaign-preview-panel');
+                            if ($panel.length) {
+                                $('html, body').animate({
+                                    scrollTop: Math.max($panel.offset().top - 20, 0)
+                                }, 200);
+                            }
+                        } else {
+                            this.showNotification('success', response.data.message || 'Previsualización generada');
+                        }
                     } else {
                         const errorMessage = (response.data && response.data.message)
                             ? response.data.message
@@ -638,11 +698,18 @@
          */
         deleteCampaign: function(e) {
             e.preventDefault();
-            const campaignId = $(e.currentTarget).data('campaign-id');
+            const $button = $(e.currentTarget);
+            const campaignId = $button.data('campaign-id');
+
+            if ($button.data('deleting')) {
+                return;
+            }
             
             if (!confirm('¿Estás seguro de que quieres eliminar esta campaña y todos sus posts asociados?')) {
                 return;
             }
+
+            $button.data('deleting', true).prop('disabled', true);
             
             $.ajax({
                 url: wpaiAdmin.ajaxUrl,
@@ -655,15 +722,16 @@
                 success: (response) => {
                     if (response.success) {
                         this.showNotification('success', response.data.message);
-                        // Eliminar el elemento del DOM
-                        $(e.currentTarget).closest('.campaign-item').fadeOut(400, function() {
-                            $(this).remove();
-                        });
+                        window.setTimeout(() => {
+                            window.location.reload();
+                        }, 600);
                     } else {
+                        $button.data('deleting', false).prop('disabled', false);
                         this.showNotification('error', response.data.message);
                     }
                 },
                 error: () => {
+                    $button.data('deleting', false).prop('disabled', false);
                     this.showNotification('error', 'Error al eliminar la campaña');
                 }
             });

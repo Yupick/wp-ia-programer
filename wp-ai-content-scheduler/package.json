@@ -1,6 +1,6 @@
 {
   "name": "wp-ai-content-scheduler",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "WordPress plugin para generar y programar contenido con IA",
   "main": "assets/js/admin-script.js",
   "scripts": {
