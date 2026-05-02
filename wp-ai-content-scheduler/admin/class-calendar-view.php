@@ -221,13 +221,27 @@ class WPAI_Calendar_View {
                     <div class="calendar-day">
                         <div class="calendar-day-number"><?php echo $current_date->format('j'); ?></div>
                         <?php foreach ($day_posts as $post): 
-                            $wp_post = get_post($post->post_id);
-                            if ($wp_post):
+                            $title = '';
+                            $is_pending = false;
+                            if (!empty($post->post_id)) {
+                                $wp_post = get_post($post->post_id);
+                                if ($wp_post) {
+                                    $title = $wp_post->post_title;
+                                }
+                            } else {
+                                $title = isset($post->title) ? $post->title : __('Post pendiente', 'wp-ai-content-scheduler');
+                                $is_pending = true;
+                            }
+
+                            if (!empty($title)):
                         ?>
                             <div class="calendar-post">
-                                <div><?php echo esc_html(wp_trim_words($wp_post->post_title, 5)); ?></div>
+                                <div><?php echo esc_html(wp_trim_words($title, 5)); ?></div>
                                 <div class="calendar-post-time">
                                     <?php echo date('H:i', strtotime($post->scheduled_date)); ?>
+                                    <?php if ($is_pending): ?>
+                                        · <?php _e('Pendiente', 'wp-ai-content-scheduler'); ?>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         <?php 

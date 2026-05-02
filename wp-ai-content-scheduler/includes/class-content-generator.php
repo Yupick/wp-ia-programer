@@ -1029,6 +1029,7 @@ Escribe el contenido en HTML limpio:",
         
         $campaign_table = $wpdb->prefix . 'ai_content_campaigns';
         $posts_table = $wpdb->prefix . 'ai_generated_posts';
+        $pending_table = $wpdb->prefix . 'ai_posts_pending';
         
         $campaign = $wpdb->get_row($wpdb->prepare(
             "SELECT * FROM $campaign_table WHERE id = %d",
@@ -1039,16 +1040,50 @@ Escribe el contenido en HTML limpio:",
             return null;
         }
         
-        $posts = $wpdb->get_results($wpdb->prepare(
+        $generated_posts = $wpdb->get_results($wpdb->prepare(
             "SELECT * FROM $posts_table WHERE campaign_id = %d ORDER BY scheduled_date ASC",
             $campaign_id
         ));
-        
-        $posts_generated = $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM $posts_table 
-             WHERE campaign_id = %d AND generation_status = 'completed'",
-            $campaign_id
+
+        $pending_posts = $wpdb->get_results($wpdb->prepare(
+            "SELECT * FROM $pending_table WHERE campaign_id = %d AND status = %s ORDER BY scheduled_date ASC",
+            $campaign_id,
+            'pending'
         ));
+
+        $posts = array();
+
+        foreach ($generated_posts as $generated_post) {
+            $title = '';
+            if (!empty($generated_post->post_id)) {
+                $wp_post = get_post($generated_post->post_id);
+                if ($wp_post) {
+                    $title = $wp_post->post_title;
+                }
+            }
+
+            $posts[] = (object) array(
+                'post_id' => intval($generated_post->post_id),
+                'scheduled_date' => $generated_post->scheduled_date,
+                'title' => $title,
+                'source' => 'generated',
+            );
+        }
+
+        foreach ($pending_posts as $pending_post) {
+            $posts[] = (object) array(
+                'post_id' => 0,
+                'scheduled_date' => $pending_post->scheduled_date,
+                'title' => $pending_post->title,
+                'source' => 'pending',
+            );
+        }
+
+        usort($posts, function($a, $b) {
+            return strcmp((string) $a->scheduled_date, (string) $b->scheduled_date);
+        });
+        
+        $posts_generated = intval($campaign->posts_generated);
         
         $posts_published = $wpdb->get_var($wpdb->prepare(
             "SELECT COUNT(*) FROM $posts_table 
@@ -1066,7 +1101,7 @@ Escribe el contenido en HTML limpio:",
             'status' => $progress >= 100 ? 'completed' : 'in_progress',
             'progress' => $progress,
             'total_posts' => (int) $campaign->total_posts,
-            'posts_generated' => (int) $posts_generated,
+            'posts_generated' => $posts_generated,
             'posts_published' => (int) $posts_published,
             'recent_posts' => array_slice($posts, 0, 10)
         );

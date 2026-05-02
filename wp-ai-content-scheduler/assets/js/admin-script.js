@@ -8,6 +8,9 @@
 
     const WPAI = {
         previewSignature: null,
+        previewToken: null,
+        previewServerSignature: null,
+        previewRequestId: 0,
         
         /**
          * Inicializar el plugin
@@ -179,7 +182,9 @@
                 publishing_times: JSON.stringify(selectedDays),
                 require_approval: $('#wpai-require-approval').is(':checked') ? 1 : 0,
                 generate_images: $('#wpai-generate-images').is(':checked') ? 1 : 0,
-                ai_model: $('#wpai-ai-model').val() || 'gpt-4'
+                ai_model: $('#wpai-ai-model').val() || 'gpt-4',
+                preview_token: this.previewToken || '',
+                preview_signature: this.previewServerSignature || ''
             };
         },
 
@@ -206,7 +211,11 @@
          */
         invalidatePreview: function() {
             this.previewSignature = null;
+            this.previewToken = null;
+            this.previewServerSignature = null;
             $('#wpai-campaign-preview-panel').addClass('wpai-hidden');
+            $('#wpai-campaign-preview-meta').empty();
+            $('#wpai-campaign-preview-results').empty();
         },
 
         /**
@@ -234,13 +243,26 @@
             const $button = $('#wpai-preview-campaign');
             $button.prop('disabled', true).text('⏳ Previsualizando...');
 
+            this.previewRequestId += 1;
+            const currentRequestId = this.previewRequestId;
+
+            $('#wpai-campaign-preview-panel').addClass('wpai-hidden');
+            $('#wpai-campaign-preview-meta').empty();
+            $('#wpai-campaign-preview-results').empty();
+
             $.ajax({
                 url: wpaiAdmin.ajaxUrl,
                 type: 'POST',
                 data: formData,
                 success: (response) => {
+                    if (currentRequestId !== this.previewRequestId) {
+                        return;
+                    }
+
                     if (response.success && response.data && response.data.preview) {
                         this.previewSignature = this.getPreviewSignature(formData);
+                        this.previewToken = response.data.preview_token || null;
+                        this.previewServerSignature = response.data.preview_signature || null;
                         this.renderCampaignPreview(response.data.preview);
 
                         if (previewOptions.requestedByGenerate) {
@@ -255,6 +277,8 @@
                             this.showNotification('success', response.data.message || 'Previsualización generada');
                         }
                     } else {
+                        this.previewToken = null;
+                        this.previewServerSignature = null;
                         const errorMessage = (response.data && response.data.message)
                             ? response.data.message
                             : 'No se pudo generar la previsualización';
@@ -262,10 +286,18 @@
                     }
                 },
                 error: () => {
+                    if (currentRequestId !== this.previewRequestId) {
+                        return;
+                    }
+
+                    this.previewToken = null;
+                    this.previewServerSignature = null;
                     this.showNotification('error', 'Error al generar la previsualización');
                 },
                 complete: () => {
-                    $button.prop('disabled', false).text('👁️ Previsualizar Campaña');
+                    if (currentRequestId === this.previewRequestId) {
+                        $button.prop('disabled', false).text('👁️ Previsualizar Campaña');
+                    }
                 }
             });
         },

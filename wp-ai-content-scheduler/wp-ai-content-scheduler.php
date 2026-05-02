@@ -33,6 +33,30 @@ class WP_AI_Content_Scheduler {
      * Instancia única del plugin (Singleton)
      */
     private static $instance = null;
+
+    /**
+     * Construir firma estable para validar que la campaña se genere desde la última preview.
+     */
+    private function build_preview_signature($prompt, $settings) {
+        $normalized = array(
+            'campaign_name' => isset($settings['campaign_name']) ? (string) $settings['campaign_name'] : '',
+            'prompt' => (string) $prompt,
+            'posts_per_day' => isset($settings['posts_per_day']) ? intval($settings['posts_per_day']) : 0,
+            'duration' => isset($settings['duration']) ? intval($settings['duration']) : 0,
+            'start_date' => isset($settings['start_date']) ? (string) $settings['start_date'] : '',
+            'publishing_days' => isset($settings['publishing_days']) && is_array($settings['publishing_days'])
+                ? array_values($settings['publishing_days'])
+                : array(),
+            'publishing_times' => isset($settings['publishing_times']) && is_array($settings['publishing_times'])
+                ? $settings['publishing_times']
+                : array(),
+            'require_approval' => isset($settings['require_approval']) ? intval($settings['require_approval']) : 0,
+            'generate_images' => isset($settings['generate_images']) ? intval($settings['generate_images']) : 0,
+            'ai_model' => isset($settings['ai_model']) ? (string) $settings['ai_model'] : '',
+        );
+
+        return hash('sha256', wp_json_encode($normalized));
+    }
     
     /**
      * Obtener instancia del plugin
@@ -337,14 +361,31 @@ class WP_AI_Content_Scheduler {
                 'start_date' => $start_date,
                 'publishing_days' => is_array($publishing_days) ? $publishing_days : array(),
                 'publishing_times' => is_array($publishing_times) ? $publishing_times : array(),
+                'require_approval' => isset($_POST['require_approval']) ? intval($_POST['require_approval']) : 0,
+                'generate_images' => isset($_POST['generate_images']) ? intval($_POST['generate_images']) : 0,
+                'ai_model' => sanitize_text_field($_POST['ai_model'] ?? 'gpt-4'),
             );
 
             $generator = new WPAI_Content_Generator();
             $preview = $generator->preview_campaign($prompt, $settings);
 
+            $preview_signature = $this->build_preview_signature($prompt, $settings);
+            $preview_token = wp_generate_password(24, false, false) . '-' . time();
+            set_transient(
+                'wpai_preview_token_' . get_current_user_id(),
+                array(
+                    'token' => $preview_token,
+                    'signature' => $preview_signature,
+                    'created_at' => time(),
+                ),
+                15 * MINUTE_IN_SECONDS
+            );
+
             wp_send_json_success(array(
                 'message' => __('Vista previa generada correctamente.', 'wp-ai-content-scheduler'),
                 'preview' => $preview,
+                'preview_token' => $preview_token,
+                'preview_signature' => $preview_signature,
             ));
         } catch (Exception $e) {
             wp_send_json_error(array(
@@ -410,6 +451,26 @@ class WP_AI_Content_Scheduler {
                 'require_approval' => isset($_POST['require_approval']) ? intval($_POST['require_approval']) : 0,
                 'generate_images' => isset($_POST['generate_images']) ? intval($_POST['generate_images']) : 0
             );
+
+            $provided_preview_token = sanitize_text_field($_POST['preview_token'] ?? '');
+            $provided_preview_signature = sanitize_text_field($_POST['preview_signature'] ?? '');
+            $expected_signature = $this->build_preview_signature($prompt, $settings);
+            $stored_preview = get_transient('wpai_preview_token_' . get_current_user_id());
+
+            if (
+                empty($provided_preview_token) ||
+                empty($provided_preview_signature) ||
+                !is_array($stored_preview) ||
+                empty($stored_preview['token']) ||
+                empty($stored_preview['signature']) ||
+                !hash_equals((string) $stored_preview['token'], $provided_preview_token) ||
+                !hash_equals((string) $stored_preview['signature'], $provided_preview_signature) ||
+                !hash_equals($expected_signature, $provided_preview_signature)
+            ) {
+                wp_send_json_error(array(
+                    'message' => __('Primero debes generar y revisar la previsualización actual antes de crear la campaña.', 'wp-ai-content-scheduler')
+                ));
+            }
             
             if (defined('WP_DEBUG') && WP_DEBUG) {
                 error_log('WPAI AJAX: Días recibidos: ' . print_r($publishing_days, true));
@@ -423,6 +484,7 @@ class WP_AI_Content_Scheduler {
             $result = $generator->generate_campaign($prompt, $settings);
             
             if ($result['success']) {
+                delete_transient('wpai_preview_token_' . get_current_user_id());
                 wp_send_json_success(array(
                     'message' => $result['message'],
                     'campaign_id' => $result['campaign_id'],
@@ -520,10 +582,14 @@ class WP_AI_Content_Scheduler {
         
         try {
             global $wpdb;
-            
-            // Eliminar posts asociados
-            $posts_table = $wpdb->prefix . 'ai_content_posts';
-            $wpdb->delete($posts_table, array('campaign_id' => $campaign_id));
+
+            // Eliminar posts generados asociados
+            $generated_posts_table = $wpdb->prefix . 'ai_generated_posts';
+            $wpdb->delete($generated_posts_table, array('campaign_id' => $campaign_id));
+
+            // Eliminar posts pendientes asociados
+            $pending_posts_table = $wpdb->prefix . 'ai_posts_pending';
+            $wpdb->delete($pending_posts_table, array('campaign_id' => $campaign_id));
             
             // Eliminar campaña
             $campaigns_table = $wpdb->prefix . 'ai_content_campaigns';
