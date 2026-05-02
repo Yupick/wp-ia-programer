@@ -116,6 +116,60 @@ class WPAI_Content_Generator {
     }
 
     /**
+     * Simular una campaña sin insertar posts en WordPress.
+     *
+     * @param string $prompt
+     * @param array $settings
+     * @return array
+     */
+    public function preview_campaign($prompt, $settings = array()) {
+        // 1) Parsear prompt
+        $parser = new WPAI_Prompt_Parser();
+        $parsed_data = $parser->parse($prompt);
+
+        // 2) Generar plan editorial (sin persistencia)
+        $editorial_plan = $this->generate_editorial_plan($parsed_data, $settings);
+        $posts = isset($editorial_plan['posts']) && is_array($editorial_plan['posts'])
+            ? $editorial_plan['posts']
+            : array();
+
+        // 3) Calcular calendario
+        $schedule = $this->calculate_publishing_schedule($settings, count($posts));
+
+        // 4) Construir vista previa compacta
+        $preview_posts = array();
+        foreach ($posts as $index => $post_plan) {
+            $description = isset($post_plan['description']) ? (string) $post_plan['description'] : '';
+            $excerpt = $description;
+            if (function_exists('wp_trim_words')) {
+                $excerpt = wp_trim_words(wp_strip_all_tags($description), 40, '...');
+            }
+
+            $preview_posts[] = array(
+                'index' => $index + 1,
+                'title' => isset($post_plan['title']) ? (string) $post_plan['title'] : __('Sin título', 'wp-ai-content-scheduler'),
+                'description' => $description,
+                'excerpt' => $excerpt,
+                'keywords' => isset($post_plan['keywords']) && is_array($post_plan['keywords']) ? $post_plan['keywords'] : array(),
+                'category' => isset($post_plan['category']) ? (string) $post_plan['category'] : '',
+                'image_prompt' => isset($post_plan['image_prompt']) ? (string) $post_plan['image_prompt'] : '',
+                'scheduled_date' => isset($schedule[$index]) ? $schedule[$index] : null,
+            );
+        }
+
+        return array(
+            'total_posts' => count($preview_posts),
+            'schedule' => $schedule,
+            'posts' => $preview_posts,
+            'meta' => array(
+                'posts_per_day' => isset($settings['posts_per_day']) ? intval($settings['posts_per_day']) : 0,
+                'duration' => isset($settings['duration']) ? intval($settings['duration']) : 0,
+                'start_date' => isset($settings['start_date']) ? (string) $settings['start_date'] : date('Y-m-d'),
+            ),
+        );
+    }
+
+    /**
      * Calcular fechas de publicación basado en días seleccionados
      * 
      * @param array $settings Configuraciones (publishing_days, publishing_times, start_date, posts_per_day)
@@ -801,6 +855,8 @@ Escribe el contenido en HTML limpio:",
      * Crear post en WordPress
      */
     private function create_wordpress_post($post_data, $content, $image_id, $seo_data) {
+        $content = $this->format_content_for_output($content);
+
         // Determinar estado del post según aprobación requerida
         $post_status = isset($post_data['require_approval']) && $post_data['require_approval'] ? 'draft' : 'pending';
         
@@ -829,6 +885,106 @@ Escribe el contenido en HTML limpio:",
         error_log('WPAI: Post creado con ID ' . $post_id . ' en estado: ' . $post_status);
         
         return $post_id;
+    }
+
+    /**
+     * Formatear contenido final según configuración de salida.
+     *
+     * @param string $content
+     * @param string|null $output_format
+     * @return string
+     */
+    public function format_content_for_output($content, $output_format = null) {
+        $format = $output_format ?: get_option('wpai_content_output_format', 'html');
+        if ($format !== 'gutenberg') {
+            return $content;
+        }
+
+        $converted = $this->convert_html_to_gutenberg_blocks($content);
+        if (empty($converted)) {
+            // Fallback explícito a HTML original si la serialización falla.
+            return $content;
+        }
+
+        return $converted;
+    }
+
+    /**
+     * Convertir HTML básico a bloques Gutenberg serializados.
+     *
+     * @param string $html
+     * @return string
+     */
+    private function convert_html_to_gutenberg_blocks($html) {
+        if (empty($html) || !class_exists('DOMDocument')) {
+            return '';
+        }
+
+        $dom = new DOMDocument();
+        libxml_use_internal_errors(true);
+        $loaded = $dom->loadHTML(
+            '<?xml encoding="utf-8" ?><body>' . $html . '</body>',
+            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
+        );
+        libxml_clear_errors();
+
+        if (!$loaded) {
+            return '';
+        }
+
+        $body = $dom->getElementsByTagName('body')->item(0);
+        if (!$body) {
+            return '';
+        }
+
+        $blocks = array();
+        foreach ($body->childNodes as $node) {
+            if ($node->nodeType === XML_TEXT_NODE) {
+                $text = trim($node->textContent);
+                if ($text !== '') {
+                    $safe_text = wp_kses_post($text);
+                    $blocks[] = "<!-- wp:paragraph --><p>{$safe_text}</p><!-- /wp:paragraph -->";
+                }
+                continue;
+            }
+
+            if ($node->nodeType !== XML_ELEMENT_NODE) {
+                continue;
+            }
+
+            $tag = strtolower($node->nodeName);
+            $outer_html = $dom->saveHTML($node);
+            if ($outer_html === false) {
+                continue;
+            }
+            $outer_html = trim($outer_html);
+
+            if (in_array($tag, array('h2', 'h3', 'h4'), true)) {
+                $level = intval(substr($tag, 1));
+                $blocks[] = "<!-- wp:heading {\"level\":{$level}} -->{$outer_html}<!-- /wp:heading -->";
+            } elseif ($tag === 'p') {
+                $blocks[] = "<!-- wp:paragraph -->{$outer_html}<!-- /wp:paragraph -->";
+            } elseif ($tag === 'ul') {
+                $blocks[] = "<!-- wp:list -->{$outer_html}<!-- /wp:list -->";
+            } elseif ($tag === 'ol') {
+                $blocks[] = "<!-- wp:list {\"ordered\":true} -->{$outer_html}<!-- /wp:list -->";
+            } elseif ($tag === 'img') {
+                $src = $node->getAttribute('src');
+                if (!empty($src)) {
+                    $caption = $node->getAttribute('alt');
+                    $safe_src = esc_url_raw($src);
+                    $safe_caption = esc_html($caption);
+                    $figure = '<figure class="wp-block-image"><img src="' . esc_attr($safe_src) . '" alt="' . esc_attr($safe_caption) . '" /></figure>';
+                    $blocks[] = "<!-- wp:image -->{$figure}<!-- /wp:image -->";
+                }
+            } else {
+                // Fallback de bloques no mapeados a bloque HTML crudo.
+                $safe_html = wp_kses_post($outer_html);
+                $blocks[] = "<!-- wp:html -->{$safe_html}<!-- /wp:html -->";
+            }
+        }
+
+        return trim(implode("\n\n", $blocks));
     }
     
     /**

@@ -241,9 +241,18 @@ class WPAI_Admin_Page {
                 </div>
                 
                 <div class="wpai-button-group">
+                    <button type="button" id="wpai-preview-campaign" class="wpai-button wpai-button-secondary">
+                        👁️ <?php _e('Previsualizar Campaña', 'wp-ai-content-scheduler'); ?>
+                    </button>
                     <button type="submit" id="wpai-generate-campaign" class="wpai-button wpai-button-large">
                         🚀 <?php _e('Generar Contenido', 'wp-ai-content-scheduler'); ?>
                     </button>
+                </div>
+
+                <div id="wpai-campaign-preview-panel" class="wpai-panel wpai-hidden" style="margin-top: 20px;">
+                    <h3><?php _e('Vista previa de campaña', 'wp-ai-content-scheduler'); ?></h3>
+                    <p class="wpai-form-help" id="wpai-campaign-preview-meta"></p>
+                    <div id="wpai-campaign-preview-results"></div>
                 </div>
             </form>
         </div>
@@ -353,6 +362,13 @@ class WPAI_Admin_Page {
                             <div class="wpai-post-content-preview">
                                 <?php echo wp_kses_post(wp_trim_words($post->content, 50, '...')); ?>
                             </div>
+
+                            <details class="wpai-post-full-preview">
+                                <summary><?php _e('Ver contenido completo', 'wp-ai-content-scheduler'); ?></summary>
+                                <div class="wpai-post-full-content">
+                                    <?php echo wp_kses_post($post->content); ?>
+                                </div>
+                            </details>
                             
                             <?php if (!empty($post->keywords)): ?>
                                 <div class="wpai-post-keywords">
