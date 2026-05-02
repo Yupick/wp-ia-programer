@@ -56,6 +56,7 @@
             
             const $form = $('#wpai-campaign-form');
             const $button = $('#wpai-generate-campaign');
+            const $previewButton = $('#wpai-preview-campaign');
             
             if ($form.length) {
                 console.log('WPAI: Formulario encontrado, vinculando submit');
@@ -78,11 +79,19 @@
             } else {
                 console.warn('WPAI: ⚠️ Botón #wpai-generate-campaign NO encontrado');
             }
+
+            if ($previewButton.length) {
+                $previewButton.on('click', this.previewCampaign.bind(this));
+            }
             
             // Eventos de gestión de campañas
             $(document).on('click', '.wpai-delete-campaign', this.deleteCampaign.bind(this));
             $(document).on('click', '.wpai-pause-campaign', this.pauseCampaign.bind(this));
             $(document).on('click', '.wpai-resume-campaign', this.resumeCampaign.bind(this));
+            $(document).on('click', '.wpai-approve-post', this.approvePendingPost.bind(this));
+            $(document).on('click', '.wpai-reject-post', this.rejectPendingPost.bind(this));
+            $(document).on('click', '.wpai-delete-pending-post', this.deletePendingPost.bind(this));
+            $(document).on('click', '.wpai-edit-post', this.editPendingPost.bind(this));
             
             $('#wpai-prompt').on('input', this.updatePromptStats.bind(this));
             $('.wpai-example-prompt').on('click', this.loadExamplePrompt.bind(this));
@@ -98,36 +107,12 @@
             console.log('WPAI: ✅ generateCampaign() llamado');
             e.preventDefault();
 
-            // Recolectar días seleccionados y horarios
-            const selectedDays = {};
-            const publishingDaysList = [];
-            
-            $('.wpai-day-checkbox:checked').each(function() {
-                const dayKey = $(this).val();
-                const timeValue = $(this).closest('.wpai-day-selector').find('.wpai-day-time').val();
-                selectedDays[dayKey] = timeValue || '09:00';
-                publishingDaysList.push(dayKey);
-            });
-
-            const formData = {
-                action: 'wpai_generate_campaign',
-                nonce: wpaiAdmin.nonce,
-                campaign_name: $('#wpai-campaign-name').val(),
-                prompt: $('#wpai-prompt').val(),
-                posts_per_day: $('#wpai-posts-per-day').val(),
-                duration: $('#wpai-duration').val(),
-                start_date: $('#wpai-start-date').val(),
-                publishing_days: JSON.stringify(publishingDaysList),
-                publishing_times: JSON.stringify(selectedDays),
-                require_approval: $('#wpai-require-approval').is(':checked') ? 1 : 0,
-                generate_images: $('#wpai-generate-images').is(':checked') ? 1 : 0,
-                ai_model: $('#wpai-ai-model').val() || 'gpt-4'
-            };
+            const formData = this.collectCampaignFormData('wpai_generate_campaign');
 
             console.log('WPAI: 📤 Enviando datos:', formData);
             console.log('WPAI: 🌐 AJAX URL:', wpaiAdmin.ajaxUrl);
-            console.log('WPAI: Días seleccionados:', publishingDaysList);
-            console.log('WPAI: Horarios:', selectedDays);
+            console.log('WPAI: Días seleccionados:', JSON.parse(formData.publishing_days || '[]'));
+            console.log('WPAI: Horarios:', JSON.parse(formData.publishing_times || '{}'));
             console.log('WPAI: Require approval:', formData.require_approval);
             console.log('WPAI: Generate images:', formData.generate_images);
 
@@ -155,6 +140,124 @@
                     console.log('WPAI: 🏁 Petición AJAX completada');
                 }
             });
+        },
+
+        /**
+         * Recolectar datos del formulario de campaña.
+         */
+        collectCampaignFormData: function(action) {
+            const selectedDays = {};
+            const publishingDaysList = [];
+
+            $('.wpai-day-checkbox:checked').each(function() {
+                const dayKey = $(this).val();
+                const timeValue = $(this).closest('.wpai-day-selector').find('.wpai-day-time').val();
+                selectedDays[dayKey] = timeValue || '09:00';
+                publishingDaysList.push(dayKey);
+            });
+
+            return {
+                action: action,
+                nonce: wpaiAdmin.nonce,
+                campaign_name: $('#wpai-campaign-name').val(),
+                prompt: $('#wpai-prompt').val(),
+                posts_per_day: $('#wpai-posts-per-day').val(),
+                duration: $('#wpai-duration').val(),
+                start_date: $('#wpai-start-date').val(),
+                publishing_days: JSON.stringify(publishingDaysList),
+                publishing_times: JSON.stringify(selectedDays),
+                require_approval: $('#wpai-require-approval').is(':checked') ? 1 : 0,
+                generate_images: $('#wpai-generate-images').is(':checked') ? 1 : 0,
+                ai_model: $('#wpai-ai-model').val() || 'gpt-4'
+            };
+        },
+
+        /**
+         * Previsualizar campaña sin persistir datos.
+         */
+        previewCampaign: function(e) {
+            e.preventDefault();
+            const formData = this.collectCampaignFormData('wpai_preview_campaign');
+
+            if (!this.validateForm(formData)) {
+                return;
+            }
+
+            const $button = $('#wpai-preview-campaign');
+            $button.prop('disabled', true).text('⏳ Previsualizando...');
+
+            $.ajax({
+                url: wpaiAdmin.ajaxUrl,
+                type: 'POST',
+                data: formData,
+                success: (response) => {
+                    if (response.success && response.data && response.data.preview) {
+                        this.renderCampaignPreview(response.data.preview);
+                        this.showNotification('success', response.data.message || 'Previsualización generada');
+                    } else {
+                        const errorMessage = (response.data && response.data.message)
+                            ? response.data.message
+                            : 'No se pudo generar la previsualización';
+                        this.showNotification('error', errorMessage);
+                    }
+                },
+                error: () => {
+                    this.showNotification('error', 'Error al generar la previsualización');
+                },
+                complete: () => {
+                    $button.prop('disabled', false).text('👁️ Previsualizar Campaña');
+                }
+            });
+        },
+
+        /**
+         * Renderizar resultados de previsualización.
+         */
+        renderCampaignPreview: function(preview) {
+            const $panel = $('#wpai-campaign-preview-panel');
+            const $meta = $('#wpai-campaign-preview-meta');
+            const $results = $('#wpai-campaign-preview-results');
+            if (!$panel.length || !$results.length) {
+                return;
+            }
+
+            const total = preview.total_posts || 0;
+            const meta = preview.meta || {};
+            const startDate = meta.start_date || '-';
+            const postsPerDay = meta.posts_per_day || '-';
+            const duration = meta.duration || '-';
+            $meta.text(`Total: ${total} posts | Inicio: ${startDate} | Posts/día: ${postsPerDay} | Duración: ${duration} días`);
+
+            if (!Array.isArray(preview.posts) || preview.posts.length === 0) {
+                $results.html('<p class="wpai-form-help">No se generaron items para previsualizar.</p>');
+                $panel.removeClass('wpai-hidden');
+                return;
+            }
+
+            const cards = preview.posts.map((post) => {
+                const keywords = Array.isArray(post.keywords) ? post.keywords.slice(0, 5) : [];
+                const tagsHtml = keywords.map((kw) => `<span class="wpai-tag">${kw}</span>`).join(' ');
+                const dateText = post.scheduled_date || 'Sin fecha';
+                const category = post.category || 'Sin categoría';
+                return `
+                    <div class="wpai-pending-post-card" style="margin-bottom:12px;">
+                        <div class="wpai-post-header">
+                            <h3>${post.index}. ${post.title || 'Sin título'}</h3>
+                            <small style="color:#8c8f94;">📅 ${dateText} | 🗂️ ${category}</small>
+                        </div>
+                        <div class="wpai-post-content-preview">${post.excerpt || ''}</div>
+                        <details class="wpai-post-full-preview">
+                            <summary>Ver detalle</summary>
+                            <p>${post.description || ''}</p>
+                            <p><strong>Imagen:</strong> ${post.image_prompt || 'N/A'}</p>
+                        </details>
+                        <div class="wpai-post-keywords">${tagsHtml}</div>
+                    </div>
+                `;
+            }).join('');
+
+            $results.html(cards);
+            $panel.removeClass('wpai-hidden');
         },
 
         /**

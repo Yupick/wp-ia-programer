@@ -257,6 +257,23 @@ class WPAI_Settings {
                 ));
                 ?>
             </div>
+
+            <div class="wpai-form-group">
+                <label for="wpai-content-output-format" class="wpai-form-label">
+                    <?php _e('Formato de salida del contenido', 'wp-ai-content-scheduler'); ?>
+                </label>
+                <select id="wpai-content-output-format" name="wpai_content_output_format" class="wpai-form-select">
+                    <option value="html" <?php selected(get_option('wpai_content_output_format', 'html'), 'html'); ?>>
+                        <?php _e('HTML clásico', 'wp-ai-content-scheduler'); ?>
+                    </option>
+                    <option value="gutenberg" <?php selected(get_option('wpai_content_output_format', 'html'), 'gutenberg'); ?>>
+                        <?php _e('Bloques Gutenberg (con fallback a HTML)', 'wp-ai-content-scheduler'); ?>
+                    </option>
+                </select>
+                <span class="wpai-form-help">
+                    <?php _e('El modo Gutenberg serializa bloques básicos al crear borradores/posts. Si falla, conserva HTML.', 'wp-ai-content-scheduler'); ?>
+                </span>
+            </div>
             
             <div class="wpai-form-group">
                 <label for="wpai-max-retries" class="wpai-form-label">
@@ -290,7 +307,8 @@ class WPAI_Settings {
             'wpai_ai_create_categories',
             'wpai_optimize_slugs',
             'wpai_default_category',
-            'wpai_max_retries'
+            'wpai_max_retries',
+            'wpai_content_output_format'
         );
         
         foreach ($settings as $setting) {

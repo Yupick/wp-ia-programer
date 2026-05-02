@@ -3,7 +3,7 @@
  * Plugin Name: WP AI Content Scheduler
  * Plugin URI: https://github.com/tu-usuario/wp-ai-content-scheduler
  * Description: Genera, programa y publica contenido automáticamente usando Inteligencia Artificial
- * Version: 1.6.9
+ * Version: 1.7.0
  * Author: Cristian Saqueta Melo
  * Author URI: https://nightslayer.com.ar
  * License: GPL v2 or later
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Constantes del plugin
-define('WPAI_VERSION', '1.6.9');
+define('WPAI_VERSION', '1.7.0');
 define('WPAI_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('WPAI_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('WPAI_PLUGIN_BASENAME', plugin_basename(__FILE__));
@@ -102,6 +102,7 @@ class WP_AI_Content_Scheduler {
             
             // AJAX handlers
             add_action('wp_ajax_wpai_generate_campaign', array($this, 'ajax_generate_campaign'));
+            add_action('wp_ajax_wpai_preview_campaign', array($this, 'ajax_preview_campaign'));
             add_action('wp_ajax_wpai_get_campaign_progress', array($this, 'ajax_get_campaign_progress'));
             add_action('wp_ajax_wpai_delete_campaign', array($this, 'ajax_delete_campaign'));
             add_action('wp_ajax_wpai_pause_campaign', array($this, 'ajax_pause_campaign'));
@@ -273,6 +274,7 @@ class WP_AI_Content_Scheduler {
         // wpai_image_generator eliminado — unificado en wpai_image_provider (P1.1)
         register_setting('wpai_settings', 'wpai_default_category');
         register_setting('wpai_settings', 'wpai_auto_seo');
+        register_setting('wpai_settings', 'wpai_content_output_format');
     }
     
     /**
@@ -290,6 +292,67 @@ class WP_AI_Content_Scheduler {
         do_action('wpai_post_published', $post_id);
     }
     
+    /**
+     * AJAX: Previsualizar campaña sin guardar ni publicar
+     */
+    public function ajax_preview_campaign() {
+        check_ajax_referer('wpai-admin-nonce', 'nonce');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(array(
+                'message' => __('No tienes permisos suficientes.', 'wp-ai-content-scheduler')
+            ));
+        }
+
+        if (empty($_POST['prompt'])) {
+            wp_send_json_error(array(
+                'message' => __('El prompt es obligatorio.', 'wp-ai-content-scheduler')
+            ));
+        }
+
+        try {
+            $prompt = sanitize_textarea_field($_POST['prompt']);
+
+            $publishing_times = isset($_POST['publishing_times']) ? $_POST['publishing_times'] : array();
+            if (is_string($publishing_times)) {
+                $publishing_times = json_decode(stripslashes($publishing_times), true);
+            }
+
+            $publishing_days = isset($_POST['publishing_days']) ? $_POST['publishing_days'] : array();
+            if (is_string($publishing_days)) {
+                $publishing_days = json_decode(stripslashes($publishing_days), true);
+            }
+
+            $posts_per_day = max(1, min(10, absint($_POST['posts_per_day'] ?? 2)));
+            $duration      = max(1, min(365, absint($_POST['duration'] ?? 30)));
+            $start_date    = sanitize_text_field($_POST['start_date'] ?? date('Y-m-d'));
+            if (!DateTime::createFromFormat('Y-m-d', $start_date)) {
+                $start_date = date('Y-m-d');
+            }
+
+            $settings = array(
+                'campaign_name' => sanitize_text_field($_POST['campaign_name'] ?? ''),
+                'posts_per_day' => $posts_per_day,
+                'duration' => $duration,
+                'start_date' => $start_date,
+                'publishing_days' => is_array($publishing_days) ? $publishing_days : array(),
+                'publishing_times' => is_array($publishing_times) ? $publishing_times : array(),
+            );
+
+            $generator = new WPAI_Content_Generator();
+            $preview = $generator->preview_campaign($prompt, $settings);
+
+            wp_send_json_success(array(
+                'message' => __('Vista previa generada correctamente.', 'wp-ai-content-scheduler'),
+                'preview' => $preview,
+            ));
+        } catch (Exception $e) {
+            wp_send_json_error(array(
+                'message' => $e->getMessage(),
+            ));
+        }
+    }
+
     /**
      * AJAX: Generar campaña
      */
@@ -642,9 +705,12 @@ class WP_AI_Content_Scheduler {
             }
             
             // Crear post en WordPress
+            $generator = new WPAI_Content_Generator();
+            $post_content = $generator->format_content_for_output($pending_post->content);
+
             $post_args = array(
                 'post_title' => $pending_post->title,
-                'post_content' => $pending_post->content,
+                'post_content' => $post_content,
                 'post_type' => 'post',
                 'post_status' => 'draft',
                 'post_category' => array(),
@@ -828,9 +894,12 @@ class WP_AI_Content_Scheduler {
             }
             
             // Crear borrador en WordPress
+            $generator = new WPAI_Content_Generator();
+            $post_content = $generator->format_content_for_output($pending_post->content);
+
             $post_args = array(
                 'post_title' => $pending_post->title,
-                'post_content' => $pending_post->content,
+                'post_content' => $post_content,
                 'post_type' => 'post',
                 'post_status' => 'draft',
                 'post_category' => array(),
