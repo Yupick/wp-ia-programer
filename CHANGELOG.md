@@ -14,6 +14,22 @@ y este proyecto adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 - Generación de videos cortos
 - A/B testing automático
 
+## [1.7.0] - 2026-05-01
+
+### Added
+- Previsualización de campaña completa antes de insertar en WordPress (`wpai_preview_campaign`).
+- Panel de preview en la UI de campañas para revisar títulos, fechas, categorías, extractos y prompt de imagen.
+- Vista completa expandible de contenido en posts pendientes (ya no limitada solo a extracto corto).
+- Nueva opción de configuración `wpai_content_output_format` con modos `html` y `gutenberg`.
+
+### Changed
+- Flujo de aprobación y edición de pendientes ahora respeta formato de salida configurable (HTML o bloques).
+- Versión del plugin y metadatos de build actualizados a `1.7.0`.
+
+### Fixed
+- Añadidos handlers JS para acciones de posts pendientes (`aprobar`, `eliminar`, `editar`) en el admin.
+- Fallback seguro a HTML original cuando la serialización a Gutenberg no puede completarse.
+
 ## [1.0.0] - 2026-03-01
 
 ### Added

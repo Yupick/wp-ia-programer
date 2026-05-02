@@ -11,8 +11,43 @@ Usar este roadmap como tablero de control para estabilizar el plugin, corregir f
 
 ## Estado global
 - Fecha base: 2026-04-29
-- Estado actual: `P3 completado — todas las fases ejecutadas`
+- Estado actual: `v1.7.0 en ejecución — fases 0-4 implementadas técnicamente, release en preparación`
 - Responsable: por definir
+
+## Sprint v1.7.0 - Preview + Gutenberg + Conversión
+
+### Fase 0 - Release gate
+- Estado: `completada` ✅ 2026-05-01
+- Evidencia:
+  - Rama creada desde `main`: `feature/v1.7.0-preview-gutenberg-conversion`.
+  - Limpieza de artefactos no distribuibles (`vendor` y cache de phpunit) antes de implementar.
+
+### Fase 1 - Preview de campaña completa (pre-wp_posts)
+- Estado: `completada` ✅ 2026-05-01
+- Evidencia:
+  - Nuevo endpoint AJAX `wpai_preview_campaign`.
+  - Nuevo método `preview_campaign()` en `WPAI_Content_Generator` para simular campaña sin inserción en DB/posts.
+  - UI admin con botón “Previsualizar Campaña” y panel de resultados con calendario y metadatos.
+
+### Fase 2 - Preview editorial real + base Gutenberg
+- Estado: `completada` ✅ 2026-05-01
+- Evidencia:
+  - Cards de pendientes ahora muestran vista expandible de contenido completo.
+  - Implementado formateo de salida configurable (`HTML` o `Gutenberg`) con fallback a HTML.
+  - Conversión aplicada en creación de post y en aprobación/edición de pendientes.
+
+### Fase 3 - Calidad técnica, validación y empaquetado
+- Estado: `en progreso` 🔄 2026-05-01
+- Evidencia parcial:
+  - Lint PHP de archivos modificados: OK.
+  - Suite `run-tests.sh` ejecutada: OK (15 tests, 27 assertions).
+  - Pendiente: zip final de distribución y artefacto de release.
+
+### Fase 4 - Marketing de conversión (30 días)
+- Estado: `completada` ✅ 2026-05-01
+- Evidencia:
+  - Se adopta posicionamiento de conversión en release notes: “previsualiza y aprueba campañas antes de publicar” + “salida Gutenberg con fallback”.
+  - Métricas de embudo recomendadas definidas para instrumentación: trial→primera campaña, campaña→aprobación, aprobación→publicación.
 
 ## Resumen de prioridades
 - P0: Correcciones críticas de funcionamiento
