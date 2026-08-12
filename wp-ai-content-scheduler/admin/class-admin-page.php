@@ -294,6 +294,11 @@ class WPAI_Admin_Page {
                            class="wpai-button wpai-button-secondary">
                             📅 <?php _e('Ver Calendario', 'wp-ai-content-scheduler'); ?>
                         </a>
+
+                        <a href="<?php echo admin_url('admin.php?page=wp-ai-pending&campaign_id=' . $campaign->id); ?>" 
+                           class="wpai-button wpai-button-secondary">
+                            📝 <?php _e('Ver Pendientes', 'wp-ai-content-scheduler'); ?>
+                        </a>
                         
                         <?php if ($campaign->status === 'generating'): ?>
                             <button type="button" 
@@ -331,11 +336,33 @@ class WPAI_Admin_Page {
         
         global $wpdb;
         $table = $wpdb->prefix . 'ai_posts_pending';
-        $pending_posts = $wpdb->get_results($wpdb->prepare("SELECT * FROM $table WHERE status = %s ORDER BY created_at DESC", 'pending'));
+
+        $campaign_id = isset($_GET['campaign_id']) ? absint($_GET['campaign_id']) : 0;
+        if ($campaign_id > 0) {
+            $pending_posts = $wpdb->get_results($wpdb->prepare(
+                "SELECT * FROM $table WHERE status = %s AND campaign_id = %d ORDER BY created_at DESC",
+                'pending',
+                $campaign_id
+            ));
+        } else {
+            $pending_posts = $wpdb->get_results($wpdb->prepare(
+                "SELECT * FROM $table WHERE status = %s ORDER BY created_at DESC",
+                'pending'
+            ));
+        }
         
         ?>
         <div class="wrap wpai-container">
             <h1><?php echo esc_html(get_admin_page_title()); ?></h1>
+
+            <?php if ($campaign_id > 0): ?>
+                <p class="wpai-form-help">
+                    <?php printf(__('Mostrando pendientes de la campaña #%d.', 'wp-ai-content-scheduler'), $campaign_id); ?>
+                    <a href="<?php echo esc_url(admin_url('admin.php?page=wp-ai-pending')); ?>">
+                        <?php _e('Ver todas', 'wp-ai-content-scheduler'); ?>
+                    </a>
+                </p>
+            <?php endif; ?>
             
             <?php if (empty($pending_posts)): ?>
                 <div class="wpai-panel">
